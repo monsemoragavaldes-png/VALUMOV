@@ -974,10 +974,12 @@ def sessions_to_dataframe(sessions):
 st.set_page_config(page_title="VALUMOV | Análisis del movimiento", page_icon="📐", layout="centered")
 st.title("VALUMOV 📐")
 st.info(
-    "🔒 **Privacidad y protección de datos**\n\n"
-    "VALUMOV está diseñada para apoyar la evaluación y el seguimiento kinésico. "
-    "Esta versión alojada en Streamlit Community Cloud permite únicamente "
-    "material de demostración sin datos personales sensibles ni personas identificables."
+    "VALUMOV es una plataforma de apoyo a la evaluación kinésica mediante "
+    "análisis de movimiento. Su utilización debe realizarse respetando la "
+    "confidencialidad de la información y las autorizaciones correspondientes.\n\n"
+    "Para proteger la privacidad de los pacientes, se recomienda utilizar "
+    "registros codificados, evitar incorporar información personal innecesaria "
+    "y eliminar los archivos temporales al finalizar cada evaluación."
 )
 with st.expander("Información sobre privacidad y uso de VALUMOV"):
     st.markdown(
