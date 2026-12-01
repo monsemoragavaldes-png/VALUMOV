@@ -974,6 +974,7 @@ def sessions_to_dataframe(sessions):
 st.set_page_config(page_title="VALUMOV | Análisis del movimiento", page_icon="📐", layout="centered")
 st.title("VALUMOV 📐")
 st.info(
+    "**Privacidad y protección de datos**\n\n"
     "VALUMOV es una plataforma de apoyo a la evaluación kinésica mediante "
     "análisis de movimiento. Su utilización debe realizarse respetando la "
     "confidencialidad de la información y las autorizaciones correspondientes.\n\n"
