@@ -971,34 +971,39 @@ def sessions_to_dataframe(sessions):
 # ----------------------------------------------------------------------------
 # 6. UI Streamlit
 # ----------------------------------------------------------------------------
-st.set_page_config(page_title="VALUMOV | Prototipo académico", page_icon="📐", layout="centered")
+st.set_page_config(page_title="VALUMOV | Análisis del movimiento", page_icon="📐", layout="centered")
 st.title("VALUMOV 📐")
-st.warning(
-    "**PROTOTIPO ACADÉMICO — NO APTO PARA DATOS CLÍNICOS REALES EN LA NUBE PÚBLICA.** "
-    "Utiliza únicamente videos de prueba o simulados, sin rostros ni otros identificadores. "
-    "No cargues fichas, RUN, nombres, diagnósticos ni grabaciones identificables de pacientes. "
-    "Los archivos se procesan en el servidor y la eliminación al cerrar la pestaña NO está garantizada."
+st.info(
+    "🔒 **Privacidad y protección de datos**\n\n"
+    "VALUMOV está diseñada para apoyar la evaluación y el seguimiento kinésico. "
+    "Esta versión alojada en Streamlit Community Cloud permite únicamente "
+    "material de demostración sin datos personales sensibles ni personas identificables."
 )
-with st.expander("Privacidad y uso ético de VALUMOV"):
+with st.expander("Información sobre privacidad y uso de VALUMOV"):
     st.markdown(
-        "**Finalidad:** evaluación técnica académica, no diagnóstico ni atención clínica.\n\n"
-        "**Datos permitidos:** grabaciones de prueba sin identificadores personales. "
-        "Aunque un archivo no tenga nombre, un rostro o rasgos visibles pueden identificar a la persona.\n\n"
-        "**Procesamiento:** los videos se transfieren al servidor de Streamlit para su análisis; "
-        "se generan archivos temporales y resultados en la sesión. No se usa una base de datos propia.\n\n"
-        "**Retención:** utiliza «Eliminar datos de esta sesión» al terminar. Esta acción intenta "
-        "borrar los archivos temporales de VALUMOV y reiniciar la sesión, pero no garantiza "
-        "borrar copias o registros gestionados por el proveedor ni datos que descargaste.\n\n"
-        "**Uso con pacientes:** requiere autorización institucional, fundamento jurídico, "
-        "documentación ética y una infraestructura de tratamiento de datos revisada y aprobada."
+        "**Finalidad:** apoyo al análisis y seguimiento del rango de movimiento articular.\n\n"
+        "**Procesamiento:** los videos se transfieren al servidor para generar "
+        "estimaciones angulares, gráficos y registros temporales.\n\n"
+        "**Confidencialidad:** utiliza videos de demostración no identificables "
+        "y códigos ficticios; evita nombres, RUN, diagnósticos y datos de salud.\n\n"
+        "**Gestión de archivos:** el botón «Eliminar datos de esta sesión» intenta "
+        "borrar los archivos temporales generados por VALUMOV, pero no garantiza "
+        "la eliminación de registros o copias gestionados por el proveedor.\n\n"
+        "**Uso en Streamlit Community Cloud:** no cargues videos de pacientes reales "
+        "ni información personal sensible en esta versión pública.\n\n"
+        "**Aplicación clínica:** el uso de registros reales requiere un entorno "
+        "institucional autorizado, controles de acceso y resguardos legales y éticos.\n\n"
+        "**Importante:** VALUMOV complementa, pero no sustituye, el criterio "
+        "clínico de los profesionales de kinesiología."
     )
 st.button("🗑️ Eliminar datos de esta sesión", on_click=_clear_session_data, key="valumov_clear")
 allowed_demo = st.checkbox(
-    "Confirmo que solo utilizaré material de prueba o simulado sin datos identificables de pacientes.",
+    "Confirmo que utilizaré material de demostración sin datos personales "
+    "sensibles ni registros identificables de pacientes.",
     key="valumov_demo_ack",
 )
 if not allowed_demo:
-    st.info("Activa la confirmación para habilitar el prototipo académico.")
+    st.info("Confirma las condiciones de uso para continuar con la evaluación.")
     st.stop()
 
 st.caption("Análisis cinemático, goniometría 2D y velocidad angular. Varios movimientos en un solo video.")
