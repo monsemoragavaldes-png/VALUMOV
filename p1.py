@@ -1,5 +1,5 @@
 """
-M.M. - MotionMetrics 
+VALUMOV 
 =====================================================================
 """
 import io
@@ -20,6 +20,37 @@ import streamlit as st
 from fpdf import FPDF
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision as mp_vision
+
+# -----------------------------------------------------------------------------
+# VALUMOV - MEDIDAS DE PRIVACIDAD PARA PROTOTIPO ACADÉMICO
+# ATENCIÓN: este despliegue NO está habilitado para datos reales de pacientes.
+# No sustituye autenticación, auditoría, convenios de tratamiento ni infraestructura clínica.
+# -----------------------------------------------------------------------------
+
+APP_NAME = "VALUMOV"
+
+
+def _private_temp_file(suffix):
+    """Ruta temporal aislada de esta sesión. Se elimina con el control de limpieza."""
+    if "valumov_temp_dir" not in st.session_state:
+        st.session_state.valumov_temp_dir = tempfile.TemporaryDirectory(prefix="valumov_session_")
+    return tempfile.NamedTemporaryFile(
+        delete=False, suffix=suffix, dir=st.session_state.valumov_temp_dir.name
+    )
+
+
+def _clear_session_data():
+    """Limpiar archivos creados por VALUMOV y estados asociados al usuario."""
+    temp_dir = st.session_state.get("valumov_temp_dir")
+    if temp_dir is not None:
+        try:
+            temp_dir.cleanup()
+        except OSError:
+            pass
+    for key in list(st.session_state.keys()):
+        del st.session_state[key]
+    # Streamlit ejecuta un rerun después de este callback.
+
 
 # ----------------------------------------------------------------------------
 # 1. Configuración de Modelos y Datos Clínicos
@@ -376,7 +407,7 @@ def process_video_protocol(video_path, segments, target_fps, preview_placeholder
     orig_w, orig_h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     new_w, new_h = output_size(orig_w, orig_h)
 
-    out_tfile = tempfile.NamedTemporaryFile(delete=False, suffix=".mp4")
+    out_tfile = _private_temp_file(".mp4")
     output_video_path = out_tfile.name
     out_tfile.close()
 
@@ -719,7 +750,7 @@ def process_video_auto(video_path, groups, target_fps, preview_placeholder, star
     orig_w, orig_h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     new_w, new_h = output_size(orig_w, orig_h)
 
-    out_tfile = tempfile.NamedTemporaryFile(delete=False, suffix=".mp4")
+    out_tfile = _private_temp_file(".mp4")
     output_video_path = out_tfile.name
     out_tfile.close()
 
@@ -866,7 +897,7 @@ def build_pdf_report(sessions):
 
     pdf.set_font("Helvetica", "", 10)
     pdf.set_text_color(90, 100, 105)
-    pdf.multi_cell(0, 6, f"Paciente: {last['patient']}   |   RUN: {last['run']}   |   Generado: {date.today().isoformat()}")
+    pdf.multi_cell(0, 6, f"Prueba: {last['patient']}   |   Generado: {date.today().isoformat()}")
     pdf.ln(4)
 
     widths = [70, 25, 30, 35, 30]
@@ -881,7 +912,7 @@ def build_pdf_report(sessions):
         pdf.cell(0, 6, f"Evaluado por: {s.get('evaluador', '-')}", ln=True)
         pdf.set_text_color(28, 43, 48)
 
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as tmp_img:
+        with _private_temp_file(".png") as tmp_img:
             tmp_img.write(s["chart_png"])
             tmp_img_path = tmp_img.name
         pdf.image(tmp_img_path, w=160)
@@ -912,18 +943,6 @@ def build_pdf_report(sessions):
             pdf.ln()
         pdf.ln(4)
 
-        if s.get("diagnostico"):
-            pdf.set_font("Helvetica", "B", 10)
-            pdf.set_text_color(28, 43, 48)
-            pdf.cell(0, 6, f"Impresión Diagnóstica: {s['diagnostico']}", ln=True)
-
-        if s.get("observaciones"):
-            pdf.set_font("Helvetica", "B", 10)
-            pdf.set_text_color(28, 43, 48)
-            pdf.cell(0, 6, "Observaciones Clínicas:", ln=True)
-            pdf.set_font("Helvetica", "", 10)
-            pdf.multi_cell(0, 5, s["observaciones"])
-
         pdf.ln(6)
 
     out = pdf.output(dest="S")
@@ -937,25 +956,51 @@ def sessions_to_dataframe(sessions):
     for s in sessions:
         for r in s["results"]:
             rows.append({
-                "Paciente": s["patient"],
-                "RUN": s["run"],
+                "Código de prueba": s["patient"],
                 "Fecha": s["date"],
-                "Evaluado por": s.get("evaluador", "-"),
+                
                 "Movimiento": r["title"],
                 "Lado": r["side"],
                 "Máximo (°)": r["max"],
                 "Rango AAOS (°)": f"{r['norm_min']} - {r['norm_max']}",
                 "Velocidad (°/s)": r.get("vel_p95"),
-                "Diagnóstico": s.get("diagnostico", ""),
-                "Observaciones": s.get("observaciones", ""),
+                
             })
     return pd.DataFrame(rows)
 
 # ----------------------------------------------------------------------------
 # 6. UI Streamlit
 # ----------------------------------------------------------------------------
-st.set_page_config(page_title="M.M. - MotionMetrics", page_icon="📐", layout="centered")
-st.title("M.M. - MotionMetrics 📐")
+st.set_page_config(page_title="VALUMOV | Prototipo académico", page_icon="📐", layout="centered")
+st.title("VALUMOV 📐")
+st.warning(
+    "**PROTOTIPO ACADÉMICO — NO APTO PARA DATOS CLÍNICOS REALES EN LA NUBE PÚBLICA.** "
+    "Utiliza únicamente videos de prueba o simulados, sin rostros ni otros identificadores. "
+    "No cargues fichas, RUN, nombres, diagnósticos ni grabaciones identificables de pacientes. "
+    "Los archivos se procesan en el servidor y la eliminación al cerrar la pestaña NO está garantizada."
+)
+with st.expander("Privacidad y uso ético de VALUMOV"):
+    st.markdown(
+        "**Finalidad:** evaluación técnica académica, no diagnóstico ni atención clínica.\n\n"
+        "**Datos permitidos:** grabaciones de prueba sin identificadores personales. "
+        "Aunque un archivo no tenga nombre, un rostro o rasgos visibles pueden identificar a la persona.\n\n"
+        "**Procesamiento:** los videos se transfieren al servidor de Streamlit para su análisis; "
+        "se generan archivos temporales y resultados en la sesión. No se usa una base de datos propia.\n\n"
+        "**Retención:** utiliza «Eliminar datos de esta sesión» al terminar. Esta acción intenta "
+        "borrar los archivos temporales de VALUMOV y reiniciar la sesión, pero no garantiza "
+        "borrar copias o registros gestionados por el proveedor ni datos que descargaste.\n\n"
+        "**Uso con pacientes:** requiere autorización institucional, fundamento jurídico, "
+        "documentación ética y una infraestructura de tratamiento de datos revisada y aprobada."
+    )
+st.button("🗑️ Eliminar datos de esta sesión", on_click=_clear_session_data, key="valumov_clear")
+allowed_demo = st.checkbox(
+    "Confirmo que solo utilizaré material de prueba o simulado sin datos identificables de pacientes.",
+    key="valumov_demo_ack",
+)
+if not allowed_demo:
+    st.info("Activa la confirmación para habilitar el prototipo académico.")
+    st.stop()
+
 st.caption("Análisis cinemático, goniometría 2D y velocidad angular. Varios movimientos en un solo video.")
 
 for key, default in [("sessions", []), ("results", []), ("editor_version", 0), ("protocol_df", None), ("file_id", None)]:
@@ -1022,7 +1067,7 @@ def _save_uploaded_temp(uploaded, suffix=".mp4"):
 
     ext = os.path.splitext(uploaded.name)[1].lower() or suffix
     uploaded.seek(0)
-    with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
+    with _private_temp_file(ext) as tmp:
         tmp.write(uploaded.read())
         path = tmp.name
 
@@ -1097,7 +1142,7 @@ def store_batch_results(results, video_paths):
 # ======================================================================
 if mode == MODE_AUTO:
     uploaded_file = st.file_uploader(
-        "Sube el video del paciente",
+        "Sube video de prueba (sin datos identificables)",
         type=["mp4", "mov", "avi"],
         key="auto_video_uploader",
     )
@@ -1139,7 +1184,7 @@ if mode == MODE_AUTO:
 
             uploaded_file.seek(0)
             ext = os.path.splitext(uploaded_file.name)[1].lower() or ".mp4"
-            with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
+            with _private_temp_file(ext) as tmp:
                 tmp.write(uploaded_file.read())
                 st.session_state.tmp_path = tmp.name
 
@@ -1402,7 +1447,7 @@ else:
 
                     # Guardar nombre del archivo de origen para identificarlo en resultados.
                     for r in one_result:
-                        r["source_video"] = cfg["name"]
+                        r["source_video"] = f"Video {idx + 1}"
                     all_results.extend(one_result)
 
                     progress.progress((idx + 1) / len(configs))
@@ -1420,7 +1465,7 @@ else:
                         pass
                 status.empty()
                 progress.empty()
-                st.exception(e)
+                st.error("No se pudo completar el procesamiento. Revisa formato y condiciones del video de prueba.")
 
 # ----------------------------------------------------------------------
 if st.session_state.results:
@@ -1440,7 +1485,7 @@ if st.session_state.results:
     st.pyplot(fig)
     chart_png = fig_to_png_bytes(fig)
 
-    st.header("4. Resultados clínicos")
+    st.header("4. Resultados técnicos de prueba")
     results_df = pd.DataFrame([{
         "Video": r.get("source_video", "-"),
         "Movimiento": r["title"],
@@ -1465,32 +1510,32 @@ if st.session_state.results:
         elif r["max"] is None:
             st.warning(f"{r['title']} ({r['side']}): no se detectó movimiento en esa dirección.")
 
-    st.header("5. Registro de sesión y Observaciones")
-    p1, p2, p3 = st.columns(3)
-    patient_name = p1.text_input("Nombre del paciente")
-    patient_run = p2.text_input("RUN", placeholder="12.345.678-9")
-    test_date = p3.date_input("Fecha", value=date.today())
-    evaluador = st.text_input("Evaluado por", placeholder="Nombre del profesional que evaluó al paciente")
+    st.header("5. Registro de prueba (sin datos personales)")
+    st.caption("Usa únicamente códigos ficticios, sin nombres, RUN ni información de salud.")
+    p1, p2 = st.columns(2)
+    # Código automático para impedir ingresar nombres o RUN en un campo libre.
+    if "valumov_test_code" not in st.session_state:
+        import secrets
+        st.session_state.valumov_test_code = "DEMO-" + secrets.token_hex(4).upper()
+    test_code = st.session_state.valumov_test_code
+    p1.text_input("Código automático de prueba", value=test_code, disabled=True)
+    test_date = p2.date_input("Fecha", value=date.today())
+    # Campos de identificación real deliberadamente desactivados para despliegues públicos.
+    patient_name = test_code.strip() or "DEMO"
 
-    diagnostico = st.text_input("Impresión Diagnóstica (Opcional)", placeholder="Ej: Limitación funcional leve por probable tendinopatía...")
-    observaciones = st.text_area("Observaciones Clínicas", placeholder="Ej: Paciente refiere dolor en los últimos 15° de flexión. Se observan compensaciones musculares...")
-
-    if st.button("Guardar temporalmente"):
+    if st.button("Guardar resultados de prueba en esta sesión"):
         saved_results = [{k: v for k, v in r.items() if k not in ("series", "color_hex", "shade", "view")} for r in results]
         st.session_state.sessions.append({
-            "run": patient_run or "-",
-            "patient": patient_name or "Sin nombre",
+            "patient": patient_name,
             "date": str(test_date),
-            "evaluador": evaluador.strip() or "-",
+            "evaluador": "Prueba académica",
             "results": saved_results,
-            "diagnostico": diagnostico,
-            "observaciones": observaciones,
             "chart_png": chart_png,
         })
         st.success("Guardado en la sesión actual.")
 
 if st.session_state.sessions:
-    st.subheader("Historial (Se borrará al recargar la página)")
+    st.subheader("Resultados temporales (usa el botón de eliminación al finalizar)")
     sessions_df = sessions_to_dataframe(st.session_state.sessions)
     st.dataframe(sessions_df, use_container_width=True)
 
@@ -1498,7 +1543,7 @@ if st.session_state.sessions:
     with col_pdf:
         if st.button("Generar informe (PDF)"):
             pdf_bytes = build_pdf_report(st.session_state.sessions)
-            safe_filename = st.session_state.sessions[-1]["patient"].replace(" ", "_").replace("-", "_")
+            safe_filename = "valumov_prueba"
             st.download_button("Descargar informe (PDF)", data=pdf_bytes, file_name=f"informe_{safe_filename}.pdf", mime="application/pdf")
     with col_xlsx:
         excel_buffer = io.BytesIO()
